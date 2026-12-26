@@ -98,7 +98,7 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  text-align: right;
+  text-align: start;
 }
 
 .brand-icon {
@@ -1221,4 +1221,54 @@ button {
   .xi-jersey { width: 36px; height: 36px; font-size: 11px; }
   .xi-name { font-size: 9.5px; max-width: 82px; padding: 1px 5px; }
   .footer-inner { justify-content: center; text-align: center; }
+}
+
+/* ---------- Language toggle & LTR (English) adjustments ---------- */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #0b1d15;
+  background: linear-gradient(135deg, #f6d365, #f0c24b);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 14px rgba(240, 194, 75, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.lang-toggle:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(240, 194, 75, 0.4); }
+.lang-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.brand { text-align: start; }
+.game-card { text-align: start; }
+.ac-item { text-align: start; }
+
+html[dir="ltr"] .share-preview {
+  direction: ltr;
+  text-align: left;
+}
+html[dir="ltr"] .modal-close {
+  left: auto;
+  right: 14px;
+}
+html[dir="ltr"] body {
+  letter-spacing: 0.1px;
+}
+
+@media (max-width: 420px) {
+  .topbar-inner { gap: 8px; padding: 10px 12px; }
+  .topbar-actions { gap: 6px; }
+  .topbar-stats { gap: 5px; }
+  .pill-stat { padding: 5px 8px; font-size: 12px; }
+  .lang-toggle { min-width: 46px; height: 32px; padding: 0 9px; font-size: 12.5px; }
+  .brand-text strong { font-size: 15px; }
 }

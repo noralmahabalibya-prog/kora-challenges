@@ -1,4 +1,5 @@
 import { PLAYERS, TTT_BOARDS, getAxisMeta, getValidPlayersForCell } from "../data/players.js";
+import { t, L, isEn, onLangChange, boardName, axisLabel } from "../i18n.js";
 import { attachAutocomplete, getSiteUrl, recordRoundCompleted, renderShareBox, showToast, shuffle } from "../utils.js";
 
 const WIN_LINES = [
@@ -18,7 +19,7 @@ export function mountTicTacToe(root) {
   let winLine = [];
   let activeCell = null;
   let aiThinking = false;
-  let wrongMsg = "";
+  let wrongMsg = null; // { key, player } — formatted at render time so it follows the language
 
   function checkEnd() {
     for (const line of WIN_LINES) {
@@ -36,9 +37,9 @@ export function mountTicTacToe(root) {
     if (!winner) return;
     const isWin = winner === "X" || (mode === "pvp" && winner === "O");
     recordRoundCompleted("ttt", { win: winner === "X" });
-    if (winner === "DRAW") showToast("تعادل! 🤝");
-    else if (mode === "ai") showToast(winner === "X" ? "كفو! فزت على الكمبيوتر 🏆" : "فاز الكمبيوتر 🤖 حاول مجدداً");
-    else showToast(`مبروك فوز ${winner === "X" ? "اللاعب 1 (X)" : "اللاعب 2 (O)"} 🏆`);
+    if (winner === "DRAW") showToast(t("tttDrawToast"));
+    else if (mode === "ai") showToast(winner === "X" ? t("tttWinAiToast") : t("tttLoseAiToast"));
+    else showToast(t("tttPvpWinToast", { p: winner === "X" ? t("tttP1") : t("tttP2") }));
   }
 
   function aiChooseCell() {
@@ -113,7 +114,7 @@ export function mountTicTacToe(root) {
     winLine = [];
     activeCell = null;
     aiThinking = false;
-    wrongMsg = "";
+    wrongMsg = null;
     render();
   }
 
@@ -122,7 +123,7 @@ export function mountTicTacToe(root) {
     const r = Math.floor(activeCell / 3), c = activeCell % 3;
     const valid = getValidPlayersForCell(board.rows[r], board.cols[c]);
     if (usedIds.has(player.id)) {
-      wrongMsg = `${player.ar} استُخدم بالفعل في مربع آخر!`;
+      wrongMsg = { key: "tttUsed", player };
       renderModalError();
       return;
     }
@@ -141,8 +142,8 @@ export function mountTicTacToe(root) {
         if (mode === "ai" && turn === "O") runAiTurn();
       }
     } else {
-      wrongMsg = `❌ ${player.ar} لا يحقق الشرطين معاً — انتقل الدور!`;
-      showToast("إجابة خاطئة! انتقل الدور");
+      wrongMsg = { key: "tttWrong", player };
+      showToast(t("tttWrongToast"));
       activeCell = null;
       turn = turn === "X" ? "O" : "X";
       render();
@@ -152,7 +153,7 @@ export function mountTicTacToe(root) {
 
   function renderModalError() {
     const err = root.querySelector("#tttModalErr");
-    if (err) err.textContent = wrongMsg;
+    if (err) err.textContent = wrongMsg ? t(wrongMsg.key, { p: L(wrongMsg.player) }) : "";
   }
 
   function renderShareText() {
@@ -164,37 +165,37 @@ export function mountTicTacToe(root) {
       }).join("")
     ).join("\n");
     const outcome = winner === "DRAW"
-      ? "تعادلنا في إكس أو كورة! 🤝"
+      ? t("tttShareDraw")
       : winner === "X"
-        ? (mode === "ai" ? "هزمت الكمبيوتر في إكس أو كورة! 🏆" : "فاز اللاعب 1 في إكس أو كورة! 🏆")
-        : (mode === "ai" ? "الكمبيوتر خطف الفوز في إكس أو كورة! 😅" : "فاز اللاعب 2 في إكس أو كورة! 🏆");
-    return `⚽ إكس أو كورة — ${board.name}\n${outcome}\n\n${gridEmoji}\n\nتحدّني هنا 👇\n${getSiteUrl()}\n@Alaadin32`;
+        ? (mode === "ai" ? t("tttShareWinAi") : t("tttShareP1"))
+        : (mode === "ai" ? t("tttShareLoseAi") : t("tttShareP2"));
+    return t("tttShareText", { board: boardName(board), outcome, grid: gridEmoji, url: getSiteUrl() });
   }
 
   function render() {
     const turnText = winner
-      ? (winner === "DRAW" ? "🤝 تعادل!" : winner === "X" ? "🏆 فاز اللاعب 1 (X)" : (mode === "ai" ? "🤖 فاز الكمبيوتر (O)" : "🏆 فاز اللاعب 2 (O)"))
+      ? (winner === "DRAW" ? t("tttDraw") : winner === "X" ? t("tttP1Wins") : (mode === "ai" ? t("tttAiWins") : t("tttP2Wins")))
       : aiThinking
-        ? "🤖 الكمبيوتر يفكّر..."
+        ? t("tttAiThinking")
         : turn === "X"
-          ? "دور اللاعب 1 (X)"
-          : (mode === "ai" ? "دور الكمبيوتر (O)" : "دور اللاعب 2 (O)");
+          ? t("tttP1Turn")
+          : (mode === "ai" ? t("tttAiTurn") : t("tttP2Turn"));
 
     root.innerHTML = `
       <div class="panel view-enter">
         <div class="ttt-status-bar">
-          <div class="mode-tabs" role="tablist" aria-label="وضع اللعب">
-            <button type="button" class="mode-tab ${mode === "ai" ? "active" : ""}" data-mode="ai">🤖 ضد الكمبيوتر</button>
-            <button type="button" class="mode-tab ${mode === "pvp" ? "active" : ""}" data-mode="pvp">👥 ضد صديق</button>
+          <div class="mode-tabs" role="tablist" aria-label="${t("tttModeLabel")}">
+            <button type="button" class="mode-tab ${mode === "ai" ? "active" : ""}" data-mode="ai">${t("tttVsAi")}</button>
+            <button type="button" class="mode-tab ${mode === "pvp" ? "active" : ""}" data-mode="pvp">${t("tttVsFriend")}</button>
           </div>
           <span class="turn-badge ${turn === "O" ? "p2" : ""}">${turnText}</span>
         </div>
 
         <div class="row-between" style="margin-bottom:12px;">
-          <span class="text-muted">اللوحة: <strong class="text-gold">${board.name}</strong></span>
+          <span class="text-muted">${t("tttBoard")} <strong class="text-gold">${boardName(board)}</strong></span>
           <div style="display:flex;gap:6px;">
-            <button type="button" class="btn btn-ghost btn-sm" id="tttReset">إعادة</button>
-            <button type="button" class="btn btn-primary btn-sm" id="tttNext">لوحة جديدة ↻</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="tttReset">${t("tttReset")}</button>
+            <button type="button" class="btn btn-primary btn-sm" id="tttNext">${t("tttNext")}</button>
           </div>
         </div>
 
@@ -203,11 +204,11 @@ export function mountTicTacToe(root) {
             <div class="ttt-corner" aria-hidden="true">⚽</div>
             ${board.cols.map(c => {
               const m = getAxisMeta(c);
-              return `<div class="ttt-header-cell"><span class="em">${m.emoji}</span><span class="lbl">${m.short || m.ar}</span></div>`;
+              return `<div class="ttt-header-cell"><span class="em">${m.emoji}</span><span class="lbl">${axisLabel(m, true)}</span></div>`;
             }).join("")}
             ${board.rows.map((rAxis, r) => {
               const rm = getAxisMeta(rAxis);
-              const rowHtml = `<div class="ttt-header-cell"><span class="em">${rm.emoji}</span><span class="lbl">${rm.short || rm.ar}</span></div>`;
+              const rowHtml = `<div class="ttt-header-cell"><span class="em">${rm.emoji}</span><span class="lbl">${axisLabel(rm, true)}</span></div>`;
               const cellsHtml = [0, 1, 2].map(c => {
                 const idx = r * 3 + c;
                 const cell = cells[idx];
@@ -215,10 +216,10 @@ export function mountTicTacToe(root) {
                 if (cell) {
                   return `<button type="button" class="ttt-cell filled-${cell.owner.toLowerCase()} ${isWin ? "win-cell" : ""}" disabled>
                     <span class="mark-${cell.owner.toLowerCase()}">${cell.owner}</span>
-                    <span class="pname">${cell.player.ar}</span>
+                    <span class="pname">${L(cell.player)}</span>
                   </button>`;
                 }
-                return `<button type="button" class="ttt-cell" data-idx="${idx}" ${winner || aiThinking ? "disabled" : ""} aria-label="اختر لاعب">
+                return `<button type="button" class="ttt-cell" data-idx="${idx}" ${winner || aiThinking ? "disabled" : ""} aria-label="${t("tttPickAria")}">
                   <span class="plus-hint">+</span>
                 </button>`;
               }).join("");
@@ -228,7 +229,7 @@ export function mountTicTacToe(root) {
         </div>
 
         <p class="text-muted mt-12" style="text-align:center;">
-          💡 اضغط على أي مربع واكتب اسم اللاعب بالعربي أو الإنجليزي (مثل: بنزيما / Benzema).
+          ${t("tttHint")}
         </p>
 
         <div id="tttShareMount"></div>
@@ -241,20 +242,20 @@ export function mountTicTacToe(root) {
           return `
             <div class="modal-backdrop" id="tttModal">
               <div class="modal-card">
-                <button type="button" class="modal-close" id="tttCloseModal" aria-label="إغلاق">×</button>
-                <h3 style="font-size:19px;font-weight:900;">اختر لاعباً يحقق الشرطين</h3>
+                <button type="button" class="modal-close" id="tttCloseModal" aria-label="${t("close")}">×</button>
+                <h3 style="font-size:19px;font-weight:900;">${t("tttModalTitle")}</h3>
                 <div class="ttt-modal-criteria">
-                  <span class="criteria-pill">${rm.emoji} ${rm.ar}</span>
+                  <span class="criteria-pill">${rm.emoji} ${axisLabel(rm)}</span>
                   <span class="text-gold" style="font-weight:900;">+</span>
-                  <span class="criteria-pill">${cm.emoji} ${cm.ar}</span>
+                  <span class="criteria-pill">${cm.emoji} ${axisLabel(cm)}</span>
                 </div>
-                <p class="text-muted" style="margin-bottom:12px;">يوجد أكثر من ${count} خيار صحيح في القاعدة</p>
+                <p class="text-muted" style="margin-bottom:12px;">${t("tttModalCount", { n: count })}</p>
                 <div class="ac-wrap">
-                  <input type="text" id="tttSearch" class="ac-input" placeholder="اكتب اسم اللاعب... (مثال: رونالدو / Messi)" autocomplete="off" />
+                  <input type="text" id="tttSearch" class="ac-input" placeholder="${t("tttPlaceholder")}" autocomplete="off" />
                   <ul class="ac-list hidden" id="tttAcList"></ul>
                 </div>
-                <p id="tttModalErr" style="color:#fca5a5;font-size:13px;font-weight:700;min-height:20px;margin-top:8px;">${wrongMsg}</p>
-                <button type="button" class="btn btn-ghost btn-sm mt-12" id="tttCancelBtn">إلغاء</button>
+                <p id="tttModalErr" style="color:#fca5a5;font-size:13px;font-weight:700;min-height:20px;margin-top:8px;">${wrongMsg ? t(wrongMsg.key, { p: L(wrongMsg.player) }) : ""}</p>
+                <button type="button" class="btn btn-ghost btn-sm mt-12" id="tttCancelBtn">${t("tttCancel")}</button>
               </div>
             </div>
           `;
@@ -274,7 +275,7 @@ export function mountTicTacToe(root) {
     root.querySelectorAll(".ttt-cell[data-idx]").forEach(btn => {
       btn.addEventListener("click", () => {
         activeCell = Number(btn.dataset.idx);
-        wrongMsg = "";
+        wrongMsg = null;
         render();
         setTimeout(() => root.querySelector("#tttSearch")?.focus(), 40);
       });
@@ -298,4 +299,5 @@ export function mountTicTacToe(root) {
   }
 
   render();
+  return onLangChange(() => render());
 }

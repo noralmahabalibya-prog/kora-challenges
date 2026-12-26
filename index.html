@@ -14,6 +14,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
+  <script>
+    // Apply saved / requested language before first paint (avoids RTL/LTR flash)
+    (function () {
+      try {
+        var q = new URLSearchParams(location.search).get("lang");
+        var l = (q === "en" || q === "ar") ? q : localStorage.getItem("kora_lang");
+        if (l === "en") {
+          document.documentElement.lang = "en";
+          document.documentElement.dir = "ltr";
+          document.title = "Kora Challenges | 5 Football Quiz Games";
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <div class="stadium-bg" aria-hidden="true"></div>
@@ -21,16 +35,19 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <button type="button" class="brand" id="btnHome" aria-label="العودة للرئيسية">
+      <button type="button" class="brand" id="btnHome" aria-label="العودة للرئيسية" data-i18n-aria="brandHome">
         <span class="brand-icon" aria-hidden="true">⚽</span>
         <span class="brand-text">
-          <strong>تحديات الكورة</strong>
-          <small>بواسطة @Alaadin32</small>
+          <strong data-i18n="brandName">تحديات الكورة</strong>
+          <small data-i18n="brandBy">بواسطة @Alaadin32</small>
         </span>
       </button>
-      <div class="topbar-stats" id="topbarStats" aria-label="إحصائياتك">
-        <span class="pill-stat" title="الجولات المكتملة">🎮 <b id="statRounds">0</b></span>
-        <span class="pill-stat gold" title="أفضل سلسلة">🔥 <b id="statBest">0</b></span>
+      <div class="topbar-actions">
+        <div class="topbar-stats" id="topbarStats" aria-label="إحصائياتك" data-i18n-aria="statsLabel">
+        <span class="pill-stat" title="الجولات المكتملة" data-i18n-title="statRoundsTitle">🎮 <b id="statRounds">0</b></span>
+        <span class="pill-stat gold" title="أفضل سلسلة" data-i18n-title="statBestTitle">🔥 <b id="statBest">0</b></span>
+        </div>
+        <button type="button" class="lang-toggle" id="langToggle" aria-label="Switch to English" lang="en">EN</button>
       </div>
     </div>
   </header>
@@ -44,27 +61,27 @@
   <!-- Telegram Invite Card (shown once after 2 completed rounds) -->
   <div class="modal-backdrop hidden" id="tgModal" role="dialog" aria-modal="true" aria-labelledby="tgModalTitle">
     <div class="tg-card">
-      <button type="button" class="modal-close" id="tgClose" aria-label="إغلاق">×</button>
-      <div class="tg-badge">📢 قناة تيليجرام</div>
+      <button type="button" class="modal-close" id="tgClose" aria-label="إغلاق" data-i18n-aria="tgClose">×</button>
+      <div class="tg-badge" data-i18n="tgBadge">📢 قناة تيليجرام</div>
       <div class="tg-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor">
           <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
         </svg>
       </div>
-      <h2 id="tgModalTitle">حبيّت التحديات؟ 🔥</h2>
-      <p>انضم لقناة <strong>@Alaadin32</strong> على تيليجرام لأخبار كرة القدم اليومية وتحديات وألعاب جديدة أولاً بأول!</p>
+      <h2 id="tgModalTitle" data-i18n="tgTitle">حبيّت التحديات؟ 🔥</h2>
+      <p data-i18n-html="tgText">انضم لقناة <strong>@Alaadin32</strong> على تيليجرام لأخبار كرة القدم اليومية وتحديات وألعاب جديدة أولاً بأول!</p>
       <div class="tg-actions">
-        <a class="btn btn-telegram" id="tgJoinLink" href="https://t.me/Alaadin32" target="_blank" rel="noopener noreferrer">
+        <a class="btn btn-telegram" id="tgJoinLink" href="https://t.me/Alaadin32" target="_blank" rel="noopener noreferrer" data-i18n="tgJoin">
           اشترك في @Alaadin32 على تيليجرام
         </a>
-        <button type="button" class="btn btn-ghost" id="tgLater">لاحقاً، كمّل اللعب</button>
+        <button type="button" class="btn btn-ghost" id="tgLater" data-i18n="tgLater">لاحقاً، كمّل اللعب</button>
       </div>
     </div>
   </div>
 
   <footer class="footer">
     <div class="footer-inner">
-      <p class="footer-brand">⚽ تحديات الكورة — مجانية وسريعة بدون تسجيل</p>
+      <p class="footer-brand" data-i18n="footerBrand">⚽ تحديات الكورة — مجانية وسريعة بدون تسجيل</p>
       <div class="footer-links">
         <a href="https://x.com/Alaadin32" target="_blank" rel="noopener noreferrer" class="footer-link">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
@@ -72,7 +89,7 @@
         </a>
         <a href="https://t.me/Alaadin32" target="_blank" rel="noopener noreferrer" class="footer-link tg">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
-          تيليجرام
+          <span data-i18n="footerTg">تيليجرام</span>
         </a>
       </div>
     </div>

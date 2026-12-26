@@ -1,4 +1,5 @@
 import { loadState, updateTopbarStats } from "./utils.js";
+import { t, getLang, setLang, onLangChange } from "./i18n.js";
 import { PLAYERS, TTT_BOARDS } from "./data/players.js";
 import { MATCHES } from "./data/matches.js";
 import { ODD_ONE_OUT_ROUNDS } from "./data/oddOneOut.js";
@@ -11,57 +12,41 @@ import { mountHigherLower } from "./games/higherLower.js";
 const GAMES = [
   {
     key: "ttt",
+    count: TTT_BOARDS.length,
     emoji: "🎯",
-    title: "إكس أو كورة",
-    tag: "لاعبان / كمبيوتر",
     tagClass: "emerald",
-    desc: "شبكة 3×3 بين الأندية والمنتخبات — اكتب لاعباً يحقق الشرطين معاً واهزم صديقك أو الكمبيوتر!",
-    meta: `${TTT_BOARDS.length} لوحة مضمونة الحل`,
     mount: mountTicTacToe,
   },
   {
     key: "career",
     emoji: "🛤️",
-    title: "خمّن اللاعب من مسيرته",
-    tag: "تحدي يومي + حر",
     tagClass: "",
-    desc: "شاهد الأندية بالترتيب الزمني وحاول معرفة اللاعب في 5 محاولات، وشارك نتيجتك بدون حرق!",
-    meta: "تحدي يومي يتجدد تلقائياً",
     mount: mountCareerPath,
   },
   {
     key: "xi",
+    count: MATCHES.length,
     emoji: "📋",
-    title: "التشكيلة الناقصة",
-    tag: "90 ثانية",
     tagClass: "emerald",
-    desc: "نهائيات دوري الأبطال والمونديال على الملعب الأخضر — أكمل اللاعبين المخفيين قبل نفاد الوقت!",
-    meta: `${MATCHES.length} مباراة تاريخية`,
     mount: mountMissingXI,
   },
   {
     key: "ooo",
+    count: ODD_ONE_OUT_ROUNDS.length,
     emoji: "🕵️",
-    title: "من اللاعب الدخيل؟",
-    tag: "10 جولات سريعة",
     tagClass: "",
-    desc: "4 لاعبين، 3 يجمعهم رابط كروي واحد وواحد دخيل — اكتشف المختلف مع الشرح الكامل!",
-    meta: `${ODD_ONE_OUT_ROUNDS.length} سؤال موثّق`,
     mount: mountOddOneOut,
   },
   {
     key: "hl",
     emoji: "⬆️⬇️",
-    title: "أعلى أم أقل",
-    tag: "لعبة السلاسل",
     tagClass: "emerald",
-    desc: "قارن بين النجوم في الأهداف الرسمية، المباريات الدولية، وألقاب الأبطال وحطّم رقمك القياسي!",
-    meta: "3 تصنيفات موثّقة",
     mount: mountHigherLower,
   },
 ];
 
 let cleanupFn = null;
+let currentView = "home"; // "home" or a game key
 const root = document.getElementById("appRoot");
 
 function clearCleanup() {
@@ -73,37 +58,38 @@ function clearCleanup() {
 
 function renderHome() {
   clearCleanup();
+  currentView = "home";
   const s = loadState();
   root.innerHTML = `
     <div class="view-enter">
       <section class="hero">
-        <span class="hero-badge">⚡ 5 تحديات كروية • مجانية بدون تسجيل</span>
-        <h1>تحديات الكورة</h1>
-        <p>اختبر ذاكرتك الكروية في 5 ألعاب سريعة وتنافسية، حطّم أرقامك القياسية، وشارك نتيجتك مباشرة مع أصدقائك على X!</p>
+        <span class="hero-badge">${t("heroBadge")}</span>
+        <h1>${t("heroTitle")}</h1>
+        <p>${t("heroText")}</p>
       </section>
 
-      <section class="games-grid" aria-label="قائمة الألعاب">
+      <section class="games-grid" aria-label="${t("gamesList")}">
         ${GAMES.map(g => `
           <button type="button" class="game-card" data-open="${g.key}">
             <div class="game-card-top">
               <span class="game-emoji">${g.emoji}</span>
-              <span class="game-tag ${g.tagClass}">${g.tag}</span>
+              <span class="game-tag ${g.tagClass}">${t(g.key + ".tag")}</span>
             </div>
-            <h3>${g.title}</h3>
-            <p>${g.desc}</p>
+            <h3>${t(g.key + ".title")}</h3>
+            <p>${t(g.key + ".desc")}</p>
             <div class="game-card-foot">
-              <span>${g.meta}</span>
-              <span>العب الآن ←</span>
+              <span>${t(g.key + ".meta", { n: g.count ?? "" })}</span>
+              <span>${t("playNow")}</span>
             </div>
           </button>
         `).join("")}
       </section>
 
       <div class="home-summary">
-        <span class="mini-chip">👥 ${PLAYERS.length}+ لاعب في القاعدة</span>
-        <span class="mini-chip">🏟️ ${MATCHES.length} نهائي تاريخي</span>
-        <span class="mini-chip">🎮 جولاتك: ${s.roundsCompleted || 0}</span>
-        <span class="mini-chip">🔥 أفضل سلسلة: ${s.bestStreak || 0}</span>
+        <span class="mini-chip">${t("chipPlayers", { n: PLAYERS.length })}</span>
+        <span class="mini-chip">${t("chipFinals", { n: MATCHES.length })}</span>
+        <span class="mini-chip">${t("chipRounds", { n: s.roundsCompleted || 0 })}</span>
+        <span class="mini-chip">${t("chipBest", { n: s.bestStreak || 0 })}</span>
       </div>
     </div>
   `;
@@ -117,34 +103,35 @@ function openGame(key) {
   const g = GAMES.find(x => x.key === key);
   if (!g) { renderHome(); return; }
   clearCleanup();
+  currentView = key;
   root.innerHTML = `
     <div class="view-enter">
       <div class="game-header">
         <div class="game-title-wrap">
           <span class="game-emoji" style="width:44px;height:44px;font-size:22px;">${g.emoji}</span>
           <div>
-            <h2>${g.title}</h2>
-            <p>${g.tag}</p>
+            <h2>${t(g.key + ".title")}</h2>
+            <p>${t(g.key + ".tag")}</p>
           </div>
         </div>
-        <button type="button" class="btn-back" id="btnBackHome">الرئيسية →</button>
+        <button type="button" class="btn-back" id="btnBackHome">${t("backHome")}</button>
       </div>
       <div id="gameMount"></div>
     </div>
   `;
   root.querySelector("#btnBackHome").addEventListener("click", () => {
-    history.replaceState(null, "", location.pathname);
+    history.replaceState(null, "", location.pathname + location.search);
     renderHome();
   });
   const ret = g.mount(root.querySelector("#gameMount"));
   if (typeof ret === "function") cleanupFn = ret;
-  try { history.replaceState(null, "", "#" + key); } catch {}
+  try { history.replaceState(null, "", location.pathname + location.search + "#" + key); } catch {}
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 // Wire header home & Telegram modal
 document.getElementById("btnHome").addEventListener("click", () => {
-  try { history.replaceState(null, "", location.pathname); } catch {}
+  try { history.replaceState(null, "", location.pathname + location.search); } catch {}
   renderHome();
 });
 
@@ -160,3 +147,40 @@ updateTopbarStats();
 const initialHash = (location.hash || "").replace("#", "");
 if (GAMES.some(g => g.key === initialHash)) openGame(initialHash);
 else renderHome();
+
+// ---------- Language (Arabic / English) ----------
+function applyStaticStrings() {
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+  document.querySelectorAll("[data-i18n-title]").forEach(el => { el.setAttribute("title", t(el.dataset.i18nTitle)); });
+  const lt = document.getElementById("langToggle");
+  if (lt) {
+    lt.textContent = t("langToggle");
+    lt.setAttribute("aria-label", t("langToggleLabel"));
+    lt.setAttribute("lang", getLang() === "en" ? "ar" : "en");
+  }
+}
+
+applyStaticStrings();
+
+document.getElementById("langToggle")?.addEventListener("click", () => {
+  setLang(getLang() === "en" ? "ar" : "en");
+});
+
+onLangChange(() => {
+  applyStaticStrings();
+  document.getElementById("toast")?.classList.remove("show");
+  if (currentView === "home") {
+    renderHome();
+  } else {
+    // Update the game header in place; the mounted game re-renders itself (keeping its state).
+    const g = GAMES.find(x => x.key === currentView);
+    const h2 = root.querySelector(".game-title-wrap h2");
+    const p = root.querySelector(".game-title-wrap p");
+    const back = root.querySelector("#btnBackHome");
+    if (g && h2) h2.textContent = t(g.key + ".title");
+    if (g && p) p.textContent = t(g.key + ".tag");
+    if (back) back.textContent = t("backHome");
+  }
+});

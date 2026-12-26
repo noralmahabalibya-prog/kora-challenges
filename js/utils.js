@@ -1,4 +1,5 @@
 // Shared utilities for تحديات الكورة
+import { t, isEn } from "./i18n.js";
 const STORAGE_KEY = "kora_challenges_v1";
 
 export const SITE_HANDLE = "@Alaadin32";
@@ -81,6 +82,7 @@ let toastTimer = null;
 export function showToast(msg) {
   const el = document.getElementById("toast");
   if (!el) return;
+  el.classList.remove("show");
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(toastTimer);
@@ -100,21 +102,21 @@ export function renderShareBox(text) {
   const box = document.createElement("div");
   box.className = "share-box";
   box.innerHTML = `
-    <h4>📤 شارك نتيجتك وتحدَّ أصدقاءك</h4>
+    <h4>${t("shareTitle")}</h4>
     <div class="share-preview"></div>
     <div class="share-actions">
       <a class="btn btn-x" target="_blank" rel="noopener noreferrer" href="${buildXShareUrl(text)}">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-        شارك نتيجتك على X
+        ${t("shareX")}
       </a>
-      <button type="button" class="btn btn-gold copy-result-btn">📋 نسخ النتيجة</button>
+      <button type="button" class="btn btn-gold copy-result-btn">${t("shareCopy")}</button>
     </div>
   `;
   box.querySelector(".share-preview").textContent = text;
   box.querySelector(".copy-result-btn").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(text);
-      showToast("تم نسخ النتيجة! ✅");
+      showToast(t("copied"));
     } catch {
       const ta = document.createElement("textarea");
       ta.value = text;
@@ -122,7 +124,7 @@ export function renderShareBox(text) {
       ta.select();
       document.execCommand("copy");
       ta.remove();
-      showToast("تم نسخ النتيجة! ✅");
+      showToast(t("copied"));
     }
   });
   return box;
@@ -160,7 +162,7 @@ export function searchPlayers(players, query, limit = 8) {
     }
     if (best < 999) scored.push({ p, best });
   }
-  scored.sort((a, b) => a.best - b.best || a.p.ar.localeCompare(b.p.ar, "ar"));
+  scored.sort((a, b) => a.best - b.best || (isEn() ? a.p.en.localeCompare(b.p.en, "en") : a.p.ar.localeCompare(b.p.ar, "ar")));
   return scored.slice(0, limit).map(x => x.p);
 }
 
@@ -180,7 +182,7 @@ export function attachAutocomplete(inputEl, listEl, players, onSelect) {
     if (val.length < 1) { close(); return; }
     current = searchPlayers(players, val, 7);
     if (!current.length) {
-      listEl.innerHTML = '<li class="ac-item"><span class="ar text-muted">لا يوجد لاعب مطابق</span></li>';
+      listEl.innerHTML = '<li class="ac-item"><span class="ar text-muted">' + t("acNone") + '</span></li>';
       listEl.classList.remove("hidden");
       return;
     }
@@ -190,7 +192,8 @@ export function attachAutocomplete(inputEl, listEl, players, onSelect) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "ac-item" + (i === activeIdx ? " active" : "");
-      btn.innerHTML = `<span class="ar">${p.ar}</span><span class="en">${p.en}</span>`;
+      if (isEn()) btn.innerHTML = `<span class="ar">${p.en}</span>`;
+      else btn.innerHTML = `<span class="ar">${p.ar}</span><span class="en">${p.en}</span>`;
       btn.addEventListener("mousedown", (e) => {
         e.preventDefault();
         close();

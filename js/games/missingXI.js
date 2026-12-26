@@ -1,5 +1,6 @@
 import { MATCHES } from "../data/matches.js";
 import { PLAYERS } from "../data/players.js";
+import { t, L, isEn, onLangChange, matchTitle, matchSubtitle, slotLabel } from "../i18n.js";
 import { attachAutocomplete, getSiteUrl, recordRoundCompleted, renderShareBox, showToast } from "../utils.js";
 
 export function mountMissingXI(root) {
@@ -34,14 +35,14 @@ export function mountMissingXI(root) {
       timeLeft -= 1;
       const tb = root.querySelector("#xiTimer");
       if (tb) {
-        tb.textContent = `⏱ ${timeLeft}ث`;
+        tb.textContent = t("xiSeconds", { n: timeLeft });
         tb.classList.toggle("danger", timeLeft <= 15);
       }
       if (timeLeft <= 0) {
         stopTimer();
         status = "timeout";
         selectedId = null;
-        showToast("انتهى الوقت! ⏰");
+        showToast(t("xiTimeoutToast"));
         recordRoundCompleted("xi", { win: false });
         render();
       }
@@ -52,21 +53,21 @@ export function mountMissingXI(root) {
     if (status !== "playing" || !selectedId) return;
     if (player.id === selectedId) {
       solved.add(selectedId);
-      showToast(`صح! ${player.ar} ✅`);
+      showToast(t("xiCorrectToast", { p: L(player) }));
       const remaining = hiddenSlots().filter(s => !solved.has(s.id));
       if (!remaining.length) {
         stopTimer();
         status = "win";
         selectedId = null;
         recordRoundCompleted("xi", { win: true });
-        showToast("أكملت التشكيلة بنجاح! 🏆");
+        showToast(t("xiDoneToast"));
       } else {
         selectedId = remaining[0].id;
       }
       render();
       if (status === "playing") setTimeout(() => root.querySelector("#xiSearch")?.focus(), 40);
     } else {
-      showToast(`ليس ${player.ar}! حاول مرة أخرى`);
+      showToast(t("xiWrongToast", { p: L(player) }));
       const inp = root.querySelector("#xiSearch");
       if (inp) { inp.value = ""; inp.focus(); }
     }
@@ -76,7 +77,7 @@ export function mountMissingXI(root) {
     const total = hiddenSlots().length;
     const ok = solved.size;
     const dots = "🟩".repeat(ok) + "🟥".repeat(total - ok);
-    return `📋 التشكيلة الناقصة — ${match.title}\n${ok}/${total} في ${90 - timeLeft} ثانية ${status === "win" ? "🏆" : "⏰"}\n${dots}\n\nكمّل التشكيلة بنفسك 👇\n${getSiteUrl()}\n@Alaadin32`;
+    return t("xiShareText", { title: matchTitle(match), ok, total, s: 90 - timeLeft, icon: status === "win" ? "🏆" : "⏰", dots, url: getSiteUrl() });
   }
 
   function render() {
@@ -84,24 +85,24 @@ export function mountMissingXI(root) {
     const activeSlot = match.lineup.find(s => s.id === selectedId);
     root.innerHTML = `
       <div class="panel view-enter">
-        <div class="match-selector" role="tablist" aria-label="اختر المباراة">
+        <div class="match-selector" role="tablist" aria-label="${t("xiChooseMatch")}">
           ${MATCHES.map((m, i) => `
-            <button type="button" class="match-pill ${i === matchIdx ? "active" : ""}" data-mi="${i}">${m.title}</button>
+            <button type="button" class="match-pill ${i === matchIdx ? "active" : ""}" data-mi="${i}">${matchTitle(m)}</button>
           `).join("")}
         </div>
 
         <div class="pitch-meta">
           <div>
-            <h3 style="font-size:17px;font-weight:900;">${match.title}</h3>
-            <p class="text-muted">${match.subtitle} • الخطة ${match.formation}</p>
+            <h3 style="font-size:17px;font-weight:900;">${matchTitle(match)}</h3>
+            <p class="text-muted">${matchSubtitle(match)} • ${t("xiFormation", { f: match.formation })}</p>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
             <span class="pill-stat gold">✅ ${solved.size}/${totalHidden}</span>
-            <span class="timer-badge ${timeLeft <= 15 ? "danger" : ""}" id="xiTimer">⏱ ${timeLeft}ث</span>
+            <span class="timer-badge ${timeLeft <= 15 ? "danger" : ""}" id="xiTimer">${t("xiSeconds", { n: timeLeft })}</span>
           </div>
         </div>
 
-        <div class="football-pitch" aria-label="ملعب التشكيلة">
+        <div class="football-pitch" aria-label="${t("xiPitch")}">
           <div class="pitch-line-mid"></div>
           <div class="pitch-circle"></div>
           <div class="pitch-box-top"></div>
@@ -119,7 +120,7 @@ export function mountMissingXI(root) {
               isSelected ? "selected" : "",
             ].filter(Boolean).join(" ");
             const jersey = (isMissing && !isSolved && !isMissed) ? "?" : s.num;
-            const name = (isMissing && !isSolved && !isMissed) ? `#${s.num} ؟` : s.label;
+            const name = (isMissing && !isSolved && !isMissed) ? `#${s.num} ${isEn() ? "?" : "؟"}` : slotLabel(s);
             return `
               <button type="button" class="${cls}" style="left:${s.x}%;top:${s.y}%;" data-sid="${s.id}" ${(!isMissing || isSolved || status !== "playing") ? "disabled" : ""}>
                 <span class="xi-jersey">${jersey}</span>
@@ -132,24 +133,24 @@ export function mountMissingXI(root) {
         ${status === "playing" && activeSlot ? `
           <div class="mt-16">
             <p class="text-muted" style="margin-bottom:8px;text-align:center;">
-              من هو اللاعب المجهول رقم <strong class="text-gold">#${activeSlot.num}</strong>؟ اضغط على أي مركز أصفر لتبديله
+              ${t("xiPrompt", { n: activeSlot.num })}
             </p>
             <div class="ac-wrap" style="max-width:440px;margin:0 auto;">
-              <input type="text" id="xiSearch" class="ac-input" placeholder="اكتب اسم اللاعب بالعربي أو الإنجليزي..." autocomplete="off" />
+              <input type="text" id="xiSearch" class="ac-input" placeholder="${t("xiPlaceholder")}" autocomplete="off" />
               <ul class="ac-list hidden" id="xiAcList"></ul>
             </div>
             <div class="row-center mt-12">
-              <button type="button" class="btn btn-ghost btn-sm" id="xiGiveUp">كشف الإجابات</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="xiGiveUp">${t("xiGiveUp")}</button>
             </div>
           </div>
         ` : `
           <div class="explain-box ${status === "win" ? "ok" : "bad"} mt-16">
             ${status === "win"
-              ? `🏆 <strong>تشكيلة كاملة!</strong> عرفت كل اللاعبين (${solved.size}/${totalHidden}) وبقي معك ${timeLeft} ثانية.`
-              : `⏰ انتهى الوقت! كشفت ${solved.size} من أصل ${totalHidden} لاعبين — راجع الأسماء الحمراء على الملعب.`}
+              ? t("xiWinBox", { n: solved.size, m: totalHidden, s: timeLeft })
+               : t("xiLoseBox", { n: solved.size, m: totalHidden })}
           </div>
           <div class="row-center mt-12">
-            <button type="button" class="btn btn-primary" id="xiNext">المباراة التالية ↻</button>
+            <button type="button" class="btn btn-primary" id="xiNext">${t("xiNext")}</button>
           </div>
         `}
 
@@ -184,5 +185,6 @@ export function mountMissingXI(root) {
   }
 
   startMatch(0);
-  return () => stopTimer();
+  const offLang = onLangChange(() => render());
+  return () => { stopTimer(); offLang(); };
 }

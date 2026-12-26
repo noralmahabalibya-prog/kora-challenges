@@ -1,4 +1,5 @@
 import { HL_CATEGORIES } from "../data/higherLower.js";
+import { t, L, onLangChange, hlCat, hlNote } from "../i18n.js";
 import { getSiteUrl, loadState, recordRoundCompleted, renderShareBox, showToast } from "../utils.js";
 
 export function mountHigherLower(root) {
@@ -43,7 +44,7 @@ export function mountHigherLower(root) {
     if (ok) {
       lastResult = "ok";
       streak += 1;
-      showToast(`صح! 🔥 سلسلة: ${streak}`);
+      showToast(t("hlCorrectToast", { n: streak }));
       render();
       setTimeout(() => {
         if (!document.body.contains(root) || gameOver) return;
@@ -58,7 +59,7 @@ export function mountHigherLower(root) {
       lastResult = "bad";
       gameOver = true;
       recordRoundCompleted("hl", { streak });
-      showToast("انتهت السلسلة! 😅");
+      showToast(t("hlOverToast"));
       render();
     }
   }
@@ -66,7 +67,7 @@ export function mountHigherLower(root) {
   function getShareText() {
     const cat = HL_CATEGORIES[catKey];
     const best = Math.max(streak, loadState().hlBest || 0);
-    return `⬆️⬇️ أعلى أم أقل (${cat.short})\nحققت سلسلة ${streak} إجابات صحيحة متتالية! 🔥\nأفضل رقم قياسي لي: ${best}\n\nتقدر تكسر رقمي؟ 👇\n${getSiteUrl()}\n@Alaadin32`;
+    return t("hlShareText", { cat: hlCat(cat, "short"), n: streak, b: best, url: getSiteUrl() });
   }
 
   function render() {
@@ -78,7 +79,7 @@ export function mountHigherLower(root) {
         <div class="row-between" style="margin-bottom:14px;">
           <div class="mode-tabs">
             ${Object.values(HL_CATEGORIES).map(c => `
-              <button type="button" class="mode-tab ${catKey === c.id ? "active" : ""}" data-hl="${c.id}">${c.emoji} ${c.short}</button>
+              <button type="button" class="mode-tab ${catKey === c.id ? "active" : ""}" data-hl="${c.id}">${c.emoji} ${hlCat(c, "short")}</button>
             `).join("")}
           </div>
           <div style="display:flex;gap:8px;">
@@ -87,44 +88,44 @@ export function mountHigherLower(root) {
           </div>
         </div>
 
-        <h3 style="text-align:center;font-size:18px;font-weight:900;margin-bottom:4px;">${cat.title}</h3>
-        <p class="text-muted" style="text-align:center;">هل رقم اللاعب الثاني أعلى أم أقل من الأول؟</p>
+        <h3 style="text-align:center;font-size:18px;font-weight:900;margin-bottom:4px;">${hlCat(cat, "title")}</h3>
+        <p class="text-muted" style="text-align:center;">${t("hlPrompt")}</p>
 
         <div class="hl-arena">
           <div class="hl-card">
             <div class="avatar-flag">${left.flag}</div>
-            <div class="p-name">${left.ar}</div>
-            <div class="p-sub">${left.note}</div>
+            <div class="p-name">${L(left)}</div>
+            <div class="p-sub">${hlNote(left)}</div>
             <div class="p-stat">${left.value}</div>
-            <div class="p-stat-label">${cat.unit}</div>
+            <div class="p-stat-label">${hlCat(cat, "unit")}</div>
           </div>
 
-          <div class="hl-vs">ضد</div>
+          <div class="hl-vs">${t("hlVs")}</div>
 
           <div class="hl-card" style="${revealed ? (lastResult === "ok" ? "border-color:#34d399;" : "border-color:#ef4444;") : ""}">
             <div class="avatar-flag">${right.flag}</div>
-            <div class="p-name">${right.ar}</div>
-            <div class="p-sub">${right.note}</div>
+            <div class="p-name">${L(right)}</div>
+            <div class="p-sub">${hlNote(right)}</div>
             ${revealed ? `
               <div class="p-stat" style="color:${lastResult === "ok" ? "#34d399" : "#f87171"}">${right.value}</div>
-              <div class="p-stat-label">${cat.unit}</div>
+              <div class="p-stat-label">${hlCat(cat, "unit")}</div>
             ` : `
               <div class="hl-choice-btns">
-                <button type="button" class="btn btn-primary" id="hlHigher">أعلى ⬆️</button>
-                <button type="button" class="btn btn-gold" id="hlLower">أقل ⬇️</button>
+                <button type="button" class="btn btn-primary" id="hlHigher">${t("hlHigher")}</button>
+                <button type="button" class="btn btn-gold" id="hlLower">${t("hlLower")}</button>
               </div>
             `}
           </div>
         </div>
 
         <div class="hl-feedback ${lastResult === "ok" ? "text-emerald" : lastResult === "bad" ? "" : "text-muted"}" style="${lastResult === "bad" ? "color:#fca5a5" : ""}">
-          ${revealed && lastResult === "ok" ? "✅ إجابة صحيحة! جاري الانتقال للمقارنة التالية..." : ""}
-          ${gameOver ? `❌ انتهت السلسلة عند ${streak}! (${right.ar}: ${right.value} ${cat.unit})` : ""}
+          ${revealed && lastResult === "ok" ? t("hlNextSoon") : ""}
+          ${gameOver ? t("hlOver", { n: streak, p: L(right), v: right.value, unit: hlCat(cat, "unit") }) : ""}
         </div>
 
         ${gameOver ? `
           <div class="row-center mt-12">
-            <button type="button" class="btn btn-primary" id="hlRestart">العب مجدداً ↻</button>
+            <button type="button" class="btn btn-primary" id="hlRestart">${t("hlRestart")}</button>
           </div>
           <div id="hlShareMount"></div>
         ` : ""}
@@ -143,4 +144,5 @@ export function mountHigherLower(root) {
   }
 
   start("goals");
+  return onLangChange(() => render());
 }
