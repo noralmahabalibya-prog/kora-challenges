@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>تحديات الكورة | 5 ألعاب كروية عربية</title>
+  <meta name="description" content="العب 5 تحديات كروية عربية مجانية بدون تسجيل: إكس أو كورة، خمّن اللاعب من مسيرته، التشكيلة الناقصة، من اللاعب الدخيل؟ وأعلى أم أقل." />
+  <meta name="theme-color" content="#07140f" />
+  <meta property="og:title" content="تحديات الكورة | 5 ألعاب كروية عربية" />
+  <meta property="og:description" content="إكس أو كورة، خمّن اللاعب، التشكيلة الناقصة، اللاعب الدخيل، وأعلى أم أقل — اختبر معلوماتك الكروية وشارك نتيجتك على X!" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="stadium-bg" aria-hidden="true"></div>
+  <div class="pitch-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand" id="btnHome" aria-label="العودة للرئيسية">
+        <span class="brand-icon" aria-hidden="true">⚽</span>
+        <span class="brand-text">
+          <strong>تحديات الكورة</strong>
+          <small>بواسطة @Alaadin32</small>
+        </span>
+      </button>
+      <div class="topbar-stats" id="topbarStats" aria-label="إحصائياتك">
+        <span class="pill-stat" title="الجولات المكتملة">🎮 <b id="statRounds">0</b></span>
+        <span class="pill-stat gold" title="أفضل سلسلة">🔥 <b id="statBest">0</b></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="appRoot">
+    <!-- Dynamic SPA content rendered here -->
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Telegram Invite Card (shown once after 2 completed rounds) -->
+  <div class="modal-backdrop hidden" id="tgModal" role="dialog" aria-modal="true" aria-labelledby="tgModalTitle">
+    <div class="tg-card">
+      <button type="button" class="modal-close" id="tgClose" aria-label="إغلاق">×</button>
+      <div class="tg-badge">📢 قناة تيليجرام</div>
+      <div class="tg-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor">
+          <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
+        </svg>
+      </div>
+      <h2 id="tgModalTitle">حبيّت التحديات؟ 🔥</h2>
+      <p>انضم لقناة <strong>@Alaadin32</strong> على تيليجرام لأخبار كرة القدم اليومية وتحديات وألعاب جديدة أولاً بأول!</p>
+      <div class="tg-actions">
+        <a class="btn btn-telegram" id="tgJoinLink" href="https://t.me/Alaadin32" target="_blank" rel="noopener noreferrer">
+          اشترك في @Alaadin32 على تيليجرام
+        </a>
+        <button type="button" class="btn btn-ghost" id="tgLater">لاحقاً، كمّل اللعب</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <p class="footer-brand">⚽ تحديات الكورة — مجانية وسريعة بدون تسجيل</p>
+      <div class="footer-links">
+        <a href="https://x.com/Alaadin32" target="_blank" rel="noopener noreferrer" class="footer-link">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          @Alaadin32
+        </a>
+        <a href="https://t.me/Alaadin32" target="_blank" rel="noopener noreferrer" class="footer-link tg">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+          تيليجرام
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
